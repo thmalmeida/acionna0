@@ -26,8 +26,8 @@ pwm_ledc led_wifi(2, 1, 0, 1, 0, 0, 0);
 void wifi_sta_init(uint8_t ip_end) {
 	// s_wifi_event_group = xEventGroupCreate();
 
-	ESP_ERROR_CHECK(esp_netif_init());
-	ESP_ERROR_CHECK(esp_event_loop_create_default());
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_netif_init());
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_loop_create_default());
 
 	// Select ip station mode DHCP or STATIC
 	switch (ip_get_mode)
@@ -51,29 +51,27 @@ void wifi_sta_init(uint8_t ip_end) {
 			memset(&net_info, 0, sizeof(esp_netif_ip_info_t));
 
 			// esp_netif_set_ip4_addr()
-			// net_info.ip.addr = ipaddr_addr(EXAMPLE_STATIC_IP_ADDR);
-			net_info.netmask.addr = ipaddr_addr("255.255.255.0");
-			net_info.gw.addr = ipaddr_addr("192.168.1.5");
+			net_info.ip.addr = ipaddr_addr(CONFIG_STATIC_IP_ADDR);
+			net_info.netmask.addr = ipaddr_addr(CONFIG_IP_NETMASK);
+			net_info.gw.addr = ipaddr_addr(CONFIG_IP_GATEWAY);
 
-			IP4_ADDR(&net_info.ip, 192, 168, 1, ip_end);
+			// IP4_ADDR(&net_info.ip, 192, 168, 1, ip_end);
 			// IP4_ADDR(&net_info.gw, 192, 168, 1, 5);
 			// IP4_ADDR(&net_info.netmask, 255, 255, 255, 0);
+
 			if(esp_netif_set_ip_info(my_sta, &net_info) != ESP_OK) {
 				ESP_LOGE(TAG_WIFI, "Failed on set static ip");
 				return;
 			}
 			ESP_LOGI(TAG_WIFI, "static ip mode");
 
-
 			esp_netif_dns_info_t dns_server;
 			memset(&dns_server,0,sizeof(dns_server));
-			IP4_ADDR(&dns_server.ip.u_addr.ip4, 8, 8, 8, 8);
 			dns_server.ip.type = IPADDR_TYPE_V4;
-
-			ESP_ERROR_CHECK(esp_netif_set_dns_info(my_sta, ESP_NETIF_DNS_MAIN, &dns_server));
-			// dns_info.ip.u_addr.ip4.addr
-			// esp_netif_set_dns_info()
-			ESP_LOGI(TAG_WIFI, "DNS set");
+			dns_server.ip.u_addr.ip4.addr = ipaddr_addr(CONFIG_IP_DNS);
+			// IP4_ADDR(&dns_server.ip.u_addr.ip4, 8, 8, 8, 8);
+			ESP_ERROR_CHECK_WITHOUT_ABORT(esp_netif_set_dns_info(my_sta, ESP_NETIF_DNS_MAIN, &dns_server));
+			ESP_LOGI(TAG_WIFI, "DNS set");	
 			break;
 		}
 		default:
@@ -83,14 +81,14 @@ void wifi_sta_init(uint8_t ip_end) {
 	}
 
 	wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-	ESP_ERROR_CHECK(esp_wifi_init(&cfg));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_init(&cfg));
 
 	esp_event_handler_instance_t instance_any_id;
 	esp_event_handler_instance_t instance_got_ip;
 
-	ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_connection_event_handler, NULL, &instance_any_id));
-	// ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT, ESP_EVENT_ANY_ID, &wifi_connection_event_handler, NULL, &instance_got_ip));
-	ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_connection_event_handler, NULL, &instance_got_ip));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_connection_event_handler, NULL, &instance_any_id));
+	// ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_handler_instance_register(IP_EVENT, ESP_EVENT_ANY_ID, &wifi_connection_event_handler, NULL, &instance_got_ip));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_connection_event_handler, NULL, &instance_got_ip));
 
 	wifi_config_t wifi_config = {};
 	// memset(&wifi_config, 0, sizeof(wifi_config));	// Clear all (RESET)
@@ -132,10 +130,10 @@ void wifi_sta_init(uint8_t ip_end) {
 	// wifi_config.sta.pmf_cfg.capable = true;
 	// wifi_config.sta.pmf_cfg.required = false;
 
-	ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
-	ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config) );
-	ESP_ERROR_CHECK(esp_wifi_start() );
-	// ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_set_mode(WIFI_MODE_STA));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_set_config(WIFI_IF_STA, &wifi_config) );
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_start() );
+	// ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_set_ps(WIFI_PS_NONE));
 
 	// disable any power save mode;
 	#ifndef CONFIG_BT_ENABLE
@@ -151,8 +149,8 @@ void wifi_sta_init(uint8_t ip_end) {
 	// memcpy(wifi_config.ap.password, WIFI_PASS, strlen(WIFI_PASS));
 	// wifi_config.ap.max_connection = 4;
 	// wifi_config.ap.authmode = WIFI_AUTH_WPA_WPA2_PSK;
-	// ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP) );
-	// ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &wifi_config) );
+	// ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_set_mode(WIFI_MODE_AP) );
+	// ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_set_config(WIFI_IF_AP, &wifi_config) );
 
 
 /* Waiting until either the connection is established (WIFI_CONNECTED_BIT) or connection failed for the maximum
@@ -176,8 +174,8 @@ void wifi_sta_init(uint8_t ip_end) {
 
 // To delete connection?
 /* The event will not be processed after unregister */
-// ESP_ERROR_CHECK(esp_event_handler_instance_unregister(IP_EVENT, IP_EVENT_STA_GOT_IP, instance_got_ip));
-// ESP_ERROR_CHECK(esp_event_handler_instance_unregister(WIFI_EVENT, ESP_EVENT_ANY_ID, instance_any_id));
+// ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_handler_instance_unregister(IP_EVENT, IP_EVENT_STA_GOT_IP, instance_got_ip));
+// ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_handler_instance_unregister(WIFI_EVENT, ESP_EVENT_ANY_ID, instance_any_id));
 // vEventGroupDelete(s_wifi_event_group);
 }
 static esp_err_t wifi_set_dns_server(esp_netif_t *netif, uint32_t addr, esp_netif_dns_type_t type) {
@@ -185,7 +183,7 @@ static esp_err_t wifi_set_dns_server(esp_netif_t *netif, uint32_t addr, esp_neti
 		esp_netif_dns_info_t dns;
 		dns.ip.u_addr.ip4.addr = addr;
 		dns.ip.type = IPADDR_TYPE_V4;
-		ESP_ERROR_CHECK(esp_netif_set_dns_info(netif, type, &dns));
+		ESP_ERROR_CHECK_WITHOUT_ABORT(esp_netif_set_dns_info(netif, type, &dns));
 	}
 	return ESP_OK;
 }
@@ -321,8 +319,8 @@ void wifi_scan(char* str) {
 	memset(ap_info, 0, sizeof(ap_info));
 
 	esp_wifi_scan_start(NULL, true);
-	ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
-	ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(&ap_count));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_scan_get_ap_records(&number, ap_info));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_scan_get_ap_num(&ap_count));
 	// ESP_LOGI(TAG_WIFI, "Total APs scanned = %u", ap_count);
 
 	char buffer_temp[45];
