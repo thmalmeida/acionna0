@@ -12,7 +12,7 @@ uint8_t bt_data_flag = 0;						// flag to advise new buffer
 conn_states bt_state = conn_states::disconnected;	// status connection
 
 void bt_init(void) {
-	ESP_ERROR_CHECK(esp_bt_controller_mem_release(ESP_BT_MODE_BLE));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_bt_controller_mem_release(ESP_BT_MODE_BLE));
 
 	esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
 	esp_bt_controller_init(&bt_cfg);

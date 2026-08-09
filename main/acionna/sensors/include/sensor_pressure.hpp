@@ -74,7 +74,7 @@ public:
 	uint8_t PRessureRef_Valve = 0;			// max threshold valve pressure to turn open;
 	uint8_t PRessureMax_Sensor = 100; 		// sensor max pressure [psi]
 	uint8_t PRessurePer = 85;				// percent pressure bellow nominal to turn load off;
-	uint8_t PRessureRef_Low = 10;
+	uint8_t PRessureRef_Low = 10;			// minimum threshold to safe detect low pressure and stop motor;
 	uint16_t levelRef_10bit = 0;			// digital 10 bit number to threshold level sensor;
 
 	uint8_t flag_PressureUnstable = 1;
@@ -83,7 +83,6 @@ public:
 
 	// functions
 	double pressure_psi(void) {
-
 		int data_12bits = adc_->read(channel_);
 		return static_cast<double>(pressure_psi_max_)*(data_12bits - d_min_)/(d_max_-d_min_);
 	}
@@ -98,11 +97,11 @@ public:
 	}
 	
 private:
-	ADC_Driver *adc_;
-	int channel_;
-	int pressure_psi_max_;
-	const double d_max_ = 3878.0;	// 4500 mV
-	const double d_min_ = 124.0; 	// 502 mV
+	ADC_Driver *adc_;						// pointer to adc
+	int channel_;							// physical channel connected
+	int pressure_psi_max_;					// max sensor pressure when it achieve 4.5 V
+	const double d_max_ = 3878.0;			// 4500 mV
+	const double d_min_ = 124.0; 			// 502 mV
 };
 
 #endif /* P_SENSOR_HPP__ */

@@ -22,6 +22,20 @@
 // #include "esp32/rom/ets_sys.h"      // include for ets_delay_us()
 #include "delay.hpp"					// include for delay us
 
+/*
+
+Subsection 4.9.2, Table 4.4. ADC Calibration results
+Atten = 0; 100 ~ 950 mV
+Atten = 1; 100 ~ 1250 mV
+Atten = 2; 150 ~ 1750 mV
+Atten = 3; 150 ~ 2450 mV
+
+Experimental test on 2022-04-29
+Atten = 0 and 12 bits
+1.016 V  ---- 3890
+113 mV   ---- 127
+*/
+
 // Continuous macros
 #define POINTS_PER_CYCLE	350
 #define N_CYCLES			2
@@ -48,9 +62,9 @@ public:
 
 	// General purpose and all modes
 	void init(void);
-	void channel_config(int channel, int attenuation, int bitwidth);
 	void channel_config(int channel, int attenuation = 0);
-	void set_channel(int channel);
+	void channel_config(int channel, int attenuation, int bitwidth);
+	void channel_select(int channel);
 	int read(int channel);
 	int read(int channel, int num_samples);
 	void read(int channel, int* v, int length, int frequency = 1000);
@@ -60,12 +74,13 @@ public:
 	void calibrate(void);
 
 private:
-
 	// ----- Single mode setup -----
 	void oneshot_init_(void);
 	void oneshot_deinit_(void);
 	void oneshot_channel_config_(int channel);
 	void oneshot_channel_config_(int channel, int attenuation, int bitwidth);
+	int oneshot_read_(int channel);
+
 
 	// ----- Continuous mode setup -----
 	// Parameters initizalization

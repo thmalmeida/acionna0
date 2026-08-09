@@ -25,7 +25,7 @@
 // define to debug print
 #define NTP_DEBUG		1
 
-#define NTP_SERVER_00	"thmalmeida.us.to"
+#define NTP_SERVER_00	"192.168.1.8"
 #define NTP_SERVER_01	"pool.ntp.org"
 #define NTP_SERVER_02	"a.st1.ntp.br"			// 2001:12ff:0:7::186, 200.160.7.186	200.160.7.186	 and NTS
 #define NTP_SERVER_03	"b.st1.ntp.br"			// ____ 	NTS
@@ -42,7 +42,7 @@
 #define NTP_SERVER_14 	"nz.pool.ntp.org"
 
 // NTP server selected
-#define NTP_SERVER NTP_SERVER_02
+#define NTP_SERVER NTP_SERVER_00
 
 // Difference between Jan 1, 1900 and Jan 1, 1970
 #define UNIX_OFFSET 2208988800L
@@ -100,7 +100,7 @@ typedef struct {
 	uint64_t transmit_timestamp;	// Transmit timestamp.
 } ntp_packet_1;
 typedef struct {
-	uint8_t li_vn_mode;      // Eight bits. li, vn, and mode. 00|100|011, li = 0, vn = 4 and mode = 3
+	uint8_t li_vn_mode;		// Eight bits. li, vn, and mode. 00|100|011, li = 0, vn = 4 and mode = 3
 							// li.   Two bits.   Leap indicator.
 							// vn.   Three bits. Version number of the protocol.
 							// mode. Three bits. Client will pick mode 3 for client.

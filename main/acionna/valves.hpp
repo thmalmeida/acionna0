@@ -115,10 +115,11 @@ public:
 		calc_valve_flow_all();
 
 		// For debug purpose only
-		for(int i=1; i<n_valves; i++) {
-			printf("valve[%d] area:%d, flow:%.1f\n", i, get_valve_area(i), valve_[i].flow);
-		}		
+		// for(int i=1; i<n_valves; i++) {
+			// printf("valve[%d] area:%d, flow:%.1f\n", i, get_valve_area(i), valve_[i].flow);
+		// }		
 
+		// There are 11 sectors only. 12 is onboar led of pcy8575 controller.
 		remove(12);
 		// set_valve_time(12, 0);
 	}
@@ -454,8 +455,6 @@ public:
 	int get_valve_area(int valve_id) {
 		return valve_[valve_id - 1].area;
 	}
-
-
 
 	/*
 	* @brief Flow rate calculate by pressure

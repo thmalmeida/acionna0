@@ -21,7 +21,7 @@ void I2C_Driver::init(void) {
 	bus_cfg_.trans_queue_depth = 0;
 	bus_cfg_.glitch_ignore_cnt = 7;
 	bus_cfg_.flags.enable_internal_pullup = true;
-	ESP_ERROR_CHECK(i2c_new_master_bus(&bus_cfg_, &bus_handle_));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_new_master_bus(&bus_cfg_, &bus_handle_));
 
 	dev_cfg_.dev_addr_length = I2C_ADDR_BIT_LEN_7;
 	dev_cfg_.scl_speed_hz = freq_;
@@ -31,10 +31,10 @@ void I2C_Driver::init(void) {
 }
 void I2C_Driver::deinit(void) {
 	// Deinitialize the I2C master bus and delete the handle.
-	ESP_ERROR_CHECK(i2c_del_master_bus(bus_handle_));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_del_master_bus(bus_handle_));
 
 	// I2C master bus delete device.
-	// ESP_ERROR_CHECK(i2c_master_bus_rm_device(dev_handle_));
+	// ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_master_bus_rm_device(dev_handle_));
 }
 
 i2c_ans I2C_Driver::write(uint8_t slave_addr, uint8_t reg) {
@@ -58,9 +58,9 @@ i2c_ans I2C_Driver::write(uint8_t slave_addr, uint8_t reg, uint8_t *data, size_t
 }
 i2c_ans I2C_Driver::write(uint8_t slave_addr, uint8_t *data, size_t len) {
 	dev_cfg_.device_address = slave_addr;
-	ESP_ERROR_CHECK(i2c_master_bus_add_device(bus_handle_, &dev_cfg_, &dev_handle_));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_master_bus_add_device(bus_handle_, &dev_cfg_, &dev_handle_));
 	esp_err_t ret = i2c_master_transmit(dev_handle_, data, len, I2C_COMMAND_WAIT_MS);
-	ESP_ERROR_CHECK(i2c_master_bus_rm_device(dev_handle_));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_master_bus_rm_device(dev_handle_));
 
 	if(ret != ESP_OK) {
 		// ESP_LOGI(TAG_I2C, "i2c write error");
@@ -75,9 +75,9 @@ i2c_ans I2C_Driver::read(uint8_t slave_addr, uint8_t *data) {
 }
 i2c_ans I2C_Driver::read(uint8_t slave_addr, uint8_t *data, size_t len) {
 	dev_cfg_.device_address = slave_addr;
-	ESP_ERROR_CHECK(i2c_master_bus_add_device(bus_handle_, &dev_cfg_, &dev_handle_));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_master_bus_add_device(bus_handle_, &dev_cfg_, &dev_handle_));
 	esp_err_t ret = i2c_master_receive(dev_handle_, data, len, I2C_COMMAND_WAIT_MS);
-	ESP_ERROR_CHECK(i2c_master_bus_rm_device(dev_handle_));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_master_bus_rm_device(dev_handle_));
 
 	if(ret != ESP_OK) {
 		return i2c_ans::error_read;
@@ -93,9 +93,9 @@ i2c_ans I2C_Driver::read(uint8_t slave_addr, uint8_t reg, uint8_t *data, size_t 
 }
 i2c_ans I2C_Driver::read(uint8_t slave_addr, const uint8_t *write_buffer, size_t write_buffer_len, uint8_t *read_buffer, size_t read_buffer_len) {
 	dev_cfg_.device_address = slave_addr;
-	ESP_ERROR_CHECK(i2c_master_bus_add_device(bus_handle_, &dev_cfg_, &dev_handle_));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_master_bus_add_device(bus_handle_, &dev_cfg_, &dev_handle_));
 	esp_err_t ret = i2c_master_transmit_receive(dev_handle_, write_buffer, write_buffer_len, read_buffer, read_buffer_len, I2C_COMMAND_WAIT_MS);
-	ESP_ERROR_CHECK(i2c_master_bus_rm_device(dev_handle_));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_master_bus_rm_device(dev_handle_));
 
 	if(ret != ESP_OK) {
 		// ESP_LOGI(TAG_I2C, "i2c read error");

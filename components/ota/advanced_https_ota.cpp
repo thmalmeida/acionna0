@@ -61,10 +61,15 @@ esp_err_t _http_event_handler(esp_http_client_event_t *evt)
     case HTTP_EVENT_DISCONNECTED:
         ESP_LOGI(TAG, "HTTP_EVENT_DISCONNECTED");
         break;
-
 	case HTTP_EVENT_REDIRECT:
 		ESP_LOGI(TAG, "HTTP_EVENT_REDIRECT");
 		break;
+    case HTTP_EVENT_ON_HEADERS_COMPLETE:
+        ESP_LOGI(TAG, "HTTP_EVENT_ON_HEADERS_COMPLETE");
+        break;
+    case HTTP_EVENT_ON_STATUS_CODE:
+        ESP_LOGI(TAG, "HTTP_EVENT_ON_STATUS_CODE");
+        break;
     }
     return ESP_OK;
 }
@@ -163,7 +168,7 @@ void advanced_ota_example_task(void *pvParameter)
     ota_config.http_config = &config;
     ota_config.http_client_init_cb = _http_client_init_cb;
     ota_config.bulk_flash_erase = true;
-    ota_config.partial_http_download = false;
+    // ota_config.partial_http_download = false;
 
 //     esp_https_ota_config_t ota_config = {
 //         .http_config = &config,
@@ -261,19 +266,19 @@ void advanced_ota_start(void)
 //         // partition table. This size mismatch may cause NVS initialization to fail.
 //         // 2.NVS partition contains data in new format and cannot be recognized by this version of code.
 //         // If this happens, we erase NVS partition and initialize NVS again.
-//         ESP_ERROR_CHECK(nvs_flash_erase());
+//         ESP_ERROR_CHECK_WITHOUT_ABORT(nvs_flash_erase());
 //         err = nvs_flash_init();
 //     }
-//     ESP_ERROR_CHECK( err );
+//     ESP_ERROR_CHECK_WITHOUT_ABORT( err );
 
-//     ESP_ERROR_CHECK(esp_netif_init());
-//     ESP_ERROR_CHECK(esp_event_loop_create_default());
+//     ESP_ERROR_CHECK_WITHOUT_ABORT(esp_netif_init());
+//     ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_loop_create_default());
 
 //     /* This helper function configures Wi-Fi or Ethernet, as selected in menuconfig.
 //      * Read "Establishing Wi-Fi or Ethernet Connection" section in
 //      * examples/protocols/README.md for more information about this function.
 //     */
-//     ESP_ERROR_CHECK(example_connect());
+//     ESP_ERROR_CHECK_WITHOUT_ABORT(example_connect());
 
 // #if defined(CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE)
 //     /**

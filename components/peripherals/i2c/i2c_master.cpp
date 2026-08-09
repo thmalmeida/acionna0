@@ -22,7 +22,7 @@ I2C_DRIVER::I2C_DRIVER(int port, int scl, int sda, uint32_t freq, bool pull_up /
 	bus_cfg.flags.enable_internal_pullup = true,
 
 	i2c_master_bus_handle_t bus_handle;
-	ESP_ERROR_CHECK(i2c_new_master_bus(&bus_cfg, &bus_handle));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_new_master_bus(&bus_cfg, &bus_handle));
 
 	// i2c_device_config_t dev_cfg = {
 	// .dev_addr_length = I2C_ADDR_BIT_LEN_7,
@@ -35,7 +35,7 @@ I2C_DRIVER::I2C_DRIVER(int port, int scl, int sda, uint32_t freq, bool pull_up /
 	dev.scl_speed_hz = I2C_SPEED;
 
 	i2c_master_dev_handle_t dev_handle;
-	ESP_ERROR_CHECK(i2c_master_bus_add_device(bus_handle, &dev_cfg, &dev_handle));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_master_bus_add_device(bus_handle, &dev_cfg, &dev_handle));
 
 
 	// i2c_config_t conf = {};

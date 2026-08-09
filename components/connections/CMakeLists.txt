@@ -1,5 +1,5 @@
 idf_component_register(SRCS
-							bt_setup.cpp
+							# bt_setup.cpp
 							httpd_ssl_setup.cpp
 							wifi_setup.cpp
                             ws_client_setup.cpp

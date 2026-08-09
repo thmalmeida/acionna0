@@ -10,10 +10,10 @@ extern "C" void app_main(void)
 		// partition table. This size mismatch may cause NVS initialization to fail.
 		// 2.NVS partition contains data in new format and cannot be recognized by this version of code.
 		// If this happens, we erase NVS partition and initialize NVS again.
-		ESP_ERROR_CHECK(nvs_flash_erase());
+		ESP_ERROR_CHECK_WITHOUT_ABORT(nvs_flash_erase());
 		err = nvs_flash_init();
 	}
-	ESP_ERROR_CHECK( err );
+	ESP_ERROR_CHECK_WITHOUT_ABORT( err );
 
 
 	xTaskCreate(&machine_run, "machine_run", 1024 * 10, NULL, 5, NULL);

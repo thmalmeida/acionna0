@@ -28,7 +28,7 @@ public:
 		config_.direction = direction_ ? GPTIMER_COUNT_DOWN : GPTIMER_COUNT_UP;
 		config_.resolution_hz = frequency_;	// 1MHz, 1 tick=1us
 
-		ESP_ERROR_CHECK(gptimer_new_timer(&config_, &handler_));
+		ESP_ERROR_CHECK_WITHOUT_ABORT(gptimer_new_timer(&config_, &handler_));
 
 	}
 	void enable(void) {

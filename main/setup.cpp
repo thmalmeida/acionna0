@@ -307,8 +307,10 @@ void test_sensors(void *pvParameter) {
 }
 void test_adc_dma(void *pvParameter) {
 	
+	// Allocate the adc driver on continuous mode read;
 	ADC_Driver adc0(adc_mode::stream);
-	// adc0.stream_config(0, 3);
+
+	// Configure the channel 0 with attenuation 3 (12 dB)
 	adc0.channel_config(0, 3);
 
 	// Number of samples depends of sample frequency, signal frequency and number of cycles;
@@ -406,8 +408,7 @@ void test_timer(void *pvParameter) {
 		vTaskDelay(1000 / portTICK_PERIOD_MS);
 	}
 }
-void test_wifi(void *pvParameter)
-{
+void test_wifi(void *pvParameter) {
 	wifi_sta_init(30);
 
 	int count = 0;
@@ -421,7 +422,7 @@ void isr_1sec(void *pvParameter) {
 	while(1) {
 		flag_1sec = 1;
 		// vTaskDelay(1000 / portTICK_PERIOD_MS);
-		vTaskDelay(pdMS_TO_TICKS(1000));
+		vTaskDelay(pdMS_TO_TICKS(999));
 	}
 }
 void isr_100ms(void *pvParameter) {
@@ -446,10 +447,12 @@ void machine_run(void *pvParameter) {
 		if(flag_1sec) {
 			flag_1sec = 0;
 			acionna0.run_every_second();
+			
+			// Reset wdt counter
 			// esp_task_wdt_reset();
-			// vTaskDelay(1 / portTICK_PERIOD_MS);
-			vTaskDelay(pdMS_TO_TICKS(1));
 
+			// Task delay wait
+			vTaskDelay(pdMS_TO_TICKS(1));	// vTaskDelay(1 / portTICK_PERIOD_MS);
 		}
 		
 		// if(flag_100ms) {

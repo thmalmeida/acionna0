@@ -9,15 +9,16 @@ Acionna::Acionna(ADC_Driver *adc, I2C_Driver *i2c) :
 													pipe1_(adc, 4, 150, &epoch_time_),
 													pipe2_(adc, 7, 220, &epoch_time_),
 													pump1_{&epoch_time_},
-													valves1_{i2c, &epoch_time_, &pressure_},
-													s0_(i2c),
-													s1_(i2c) {
+													valves1_{i2c, &epoch_time_, &pressure_} {
+													// s0_(i2c),
+													// s1_(i2c) {
 	init();
 }
 uint32_t Acionna::get_uptime() {
 	return uptime_;
 }
 std::string Acionna::handle_message(uint8_t* command_str) {
+
 	/*
 	$0X;						- Verificar detalhes - Detalhes simples (tempo).
 		$00;					- Detalhes simples (tempo).
@@ -200,7 +201,8 @@ std::string Acionna::handle_message(uint8_t* command_str) {
 			$96:t;				- show ticks per us;
 			$96:t:xxxx			- set ticks per clock;
 		$99;					- Soft reset system;
-*/
+	*/
+
 	int opcode0 = -1;
 	int opcode1 = -1;
 	int opcode_sub0 = -1;
@@ -561,14 +563,15 @@ std::string Acionna::handle_message(uint8_t* command_str) {
 
 				NTP ntp_client;
 				ntp_client.timeout(1);
-				ntp_client.server_name("a.st1.ntp.br", 123);
+				ntp_client.server_name(CONFIG_NTP_SERVER, 123);
+				// ntp_client.server_name("a.st1.ntp.br", 123);
 				// ntp_client.server_addr("200.160.7.186", 123);
 				
 				if(!ntp_client.fetch()) {
 					dt_.unix_time(ntp_client.unix_time());
 					dt_.update();
 					time_day_sec_ = dt_.hour()*3600 + dt_.minute()*60 + dt_.second();
-					sprintf(buffer, "NTP updated!\n");
+					sprintf(buffer, "NTP %s updated!\n", CONFIG_NTP_SERVER);
 				} else {
 					sprintf(buffer, "NTP timeout\n");
 				}
@@ -1266,7 +1269,7 @@ std::string Acionna::handle_message(uint8_t* command_str) {
 								// $80:v:01;
 								if(!valve_id) {
 									memset(buffer, 0, sizeof(buffer));
-									char buffer_temp[37];
+									char buffer_temp[50];
 									for(int i=1; i<=valves1_.n_valves; i++) {
 										sprintf(buffer_temp, "v[%02d]:%d pg:%d t:%lu r:%.1f V:%.1f p:%d\n", i, (int)valves1_.get_valve_state(i), (int)valves1_.get_valve_programmed(i), valves1_.get_valve_time(i), valves1_.get_valve_rain_mm(i), valves1_.get_valve_volume(i), valves1_.get_valve_pressure(i));
 										strcat(buffer, buffer_temp);
@@ -1371,7 +1374,7 @@ std::string Acionna::handle_message(uint8_t* command_str) {
 									valves1_.calc_time_by_rain_mm_all();
 
 									memset(buffer, 0, sizeof(buffer));
-									char buffer_temp[30];
+									char buffer_temp[50];
 									for(int i=1; i<=valves1_.n_valves; i++) {
 										sprintf(buffer_temp, "v[%02d]:%d pg:%d t:%lu mm:%.1f p:%d\n", i, (int)valves1_.get_valve_state(i), (int)valves1_.get_valve_programmed(i), valves1_.get_valve_time(i), valves1_.get_valve_rain_mm(i) ,valves1_.get_valve_pressure(i));
 										strcat(buffer, buffer_temp);
@@ -1632,7 +1635,7 @@ std::string Acionna::handle_message(uint8_t* command_str) {
 	return str;
 }
 void Acionna::init() {
-
+	ESP_LOGI(TAG_ACIONNA, "Acionna0 init...");
 	// Clock time init
 	dt_.date_time(2023, 07, 10, 0, 0, 0);
 	dt_.update();
@@ -1658,7 +1661,7 @@ void Acionna::init() {
 							// {"84:cc:a8:68:18:2c"},	// .31 - reservoir valve
 							{"84:cc:a8:69:97:7c"},	// .32 - poço cacimba;
 							{"84:cc:a8:69:9c:4c"},	// .33 - irrigação.
-							{"08:d1:f9:c7:f1:74"},	// .34 - artesiano
+							{"08:d1:f9:e1:8b:c4"},	// .34 - artesiano
 							// {"84:cc:a8:68:18:2c"},	// .34 - artesiano
 							{"08:d1:f9:e0:5a:40"}};	// .35 - reservoir valve
 
@@ -1701,7 +1704,7 @@ void Acionna::init() {
 	#endif /* CONFIG_DEVICE_CLOCK_DS3231_SUPPORT */
 
 	// Sensors init
-	
+
 	// temp_sensor.begin();
 	// gpio_iomux_out(GPIO_NUM_13, 2, false);
 	// dht0.read2();
@@ -1710,16 +1713,16 @@ void Acionna::init() {
 	// ESP_LOGI(TAG_ACIONNA, "Temp sensors count: %u", temp_sensor_count);
 
 
-//		I2C_Driver i2c(I2C_NUM_0, I2C_SCL, I2C_SDA, I2C_FAST_SPEED_HZ);
-//
-//		#if CONFIG_DEVICE_CLOCK_DS3231_SUPPORT
-//		#include "agro/types.hpp"
-//		#include "ds3231.hpp"
-//
-//		DS3231 rtc{&i2c};
-//		extern Agro::RTC_Time device_clock;
+	// I2C_Driver i2c(I2C_NUM_0, I2C_SCL, I2C_SDA, I2C_FAST_SPEED_HZ);
 
-//		#endif /* CONFIG_DEVICE_CLOCK_DS3231_SUPPORT */
+	// #if CONFIG_DEVICE_CLOCK_DS3231_SUPPORT
+	// #include "agro/types.hpp"
+	// #include "ds3231.hpp"
+
+	// DS3231 rtc{&i2c};
+	// extern Agro::RTC_Time device_clock;
+
+	// #endif /* CONFIG_DEVICE_CLOCK_DS3231_SUPPORT */
 
 	// restore parameters;
 	// update clock;
@@ -1839,16 +1842,15 @@ void Acionna::operation_mode(void) {
 			break;
 
 		case states_mode::system_ready:				// $61;
-			operation_pump_start_match();
+			operation_pump_auto();
 			break;
 
 		case states_mode::irrigation_pump_valves:	// $62;
-			operation_pump_start_match();
+			operation_pump_auto();
 			operation_pump_valves();
 			break;
 
 		case states_mode::pump_optimized_control:	// $63;
-			operation_pump_start_match_optimized();
 			operation_pump_optimized();
 			break;
 
@@ -1857,7 +1859,7 @@ void Acionna::operation_mode(void) {
 			break;
 	}
 }
-void Acionna::operation_pump_start_match(void) {
+void Acionna::operation_pump_auto(void) {
 	// time matches occurred into check_time_match(), start motor
 	if(flag_check_time_match_ == states_flag::enable) {
 		int index_found = 0;
@@ -1887,7 +1889,7 @@ void Acionna::operation_pump_start_match(void) {
 		}
 	}
 }
-void Acionna::operation_pump_start_match_optimized(void) {
+void Acionna::operation_pump_optimized(void) {
 	// global optimized enable flag. If time match optimized enable, working on it for pump the water to reservoir
 	if(flag_check_time_match_optimized_ == states_flag::enable) {
 		// if day time match with start time else, and clear counter parameters or
@@ -2042,9 +2044,6 @@ void Acionna::operation_pump_lock_down(void) {
 		pump1_.stop(stop_types::system_lock);
 	}
 }
-void Acionna::operation_pump_optimized(void) {
-
-}
 void Acionna::operation_pump_valves(void) {
 	/* If PCY8575 module resets, all ports go down and valve stop. To prevent it, keep setting on the current valve every second.
 	*  P.S.: the module has implemented backup registers to keep output buffer even if PCY8575 reset occurs.
@@ -2144,14 +2143,16 @@ void Acionna::sys_chip_info(char* buffer_str) {
 	unsigned major_rev = chip_info.revision / 100;
 	unsigned minor_rev = chip_info.revision % 100;
 
-	sprintf(buffer_str, "Mod:%d cores:%d rev%d.%d flash:%lu MB type:%s WiFi:%s%s%s\n", static_cast<int>(chip_info.model),
+	sprintf(buffer_str, "Model:%d cores:%d r:v%d.%d flash:%lu MB mem:%s WiFi:%s type:%s%s%s %s\n", static_cast<int>(chip_info.model),
 														chip_info.cores,
 														major_rev, minor_rev, // silicon revision
 														flash_size/ (uint32_t)(1024*1024),
 														(chip_info.features & CHIP_FEATURE_EMB_FLASH) ? "emb" : "ext",
+														(chip_info.features & CHIP_FEATURE_WIFI_BGN) ? "yes" : "no",
 														(chip_info.features & CHIP_FEATURE_BT) ? "BT" : "",
 														(chip_info.features & CHIP_FEATURE_BLE) ? "/BLE" : "",
-														(chip_info.features & CHIP_FEATURE_IEEE802154) ? ", 802.15.4 (Zigbee/Thread)" : "");
+														(chip_info.features & CHIP_FEATURE_IEEE802154) ? ", 802.15.4 (Zigbee/Thread)" : "",
+														(chip_info.features & CHIP_FEATURE_EMB_PSRAM) ? "emb_psram" : "");
 }
 void Acionna::sys_fw_change_boot_(void) {
 	ota_change_boot_partition();
@@ -2487,6 +2488,7 @@ void Acionna::update_sensors() {
 }
 void Acionna::update_stored_data() {
 }
+
 
 
 

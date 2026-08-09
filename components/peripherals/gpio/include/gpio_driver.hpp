@@ -10,8 +10,7 @@
 
 class GPIO_DRIVER{
 	public:
-		// GPIO_DRIVER(int pin_number, int direction = 0);
-		GPIO_DRIVER(int pin_number, int direction = 0, bool remap = false);
+		GPIO_DRIVER(int pin_number, int direction = 0);
 
 		void mode(int direction);
 		int read(void);

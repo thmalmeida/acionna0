@@ -2,6 +2,8 @@
 
 static const char *TAG_ADC = "ADC";
 
+// #define DEBUG_ADC
+
 ADC_Driver::ADC_Driver(adc_mode mode = adc_mode::oneshot) : mode_{mode} {
 	init();
 }
@@ -24,6 +26,9 @@ void ADC_Driver::init(void) {
 			break;
 	}
 }
+void ADC_Driver::channel_config(int channel, int attenuation) {
+	channel_config(channel, attenuation, 12);
+}
 void ADC_Driver::channel_config(int channel, int attenuation, int bitwidth) {
 		pattern_table_current_index++;
 		pattern_table_[pattern_table_current_index].channel = static_cast<adc_channel_t>(channel);
@@ -42,10 +47,7 @@ void ADC_Driver::channel_config(int channel, int attenuation, int bitwidth) {
 			pattern_table_[pattern_table_current_index].unit = ADC_UNIT_1;
 		}
 }
-void ADC_Driver::channel_config(int channel, int attenuation) {
-	channel_config(channel, attenuation, 12);
-}
-void ADC_Driver::set_channel(int channel) {
+void ADC_Driver::channel_select(int channel) {
     channel_ = static_cast<adc_channel_t>(channel);
 }
 int ADC_Driver::read(int channel, int num_samples) {
@@ -91,13 +93,12 @@ void ADC_Driver::read(int channel, uint16_t *v, int length) {
 	stream_read_(channel, v, length);
 }
 int ADC_Driver::read(int channel) {
-/*
-* @brief makes n reads and return an average 
-*
-* @return the average of n reads
-*/	
-	int data_adc_raw;
-	ESP_ERROR_CHECK(adc_oneshot_read(oneshot_handle_, static_cast<adc_channel_t>(channel), &data_adc_raw));
+	int data_adc_raw = -1;
+	if(mode_ == adc_mode::oneshot) {
+		data_adc_raw = oneshot_read_(channel);
+	} else if(mode_ == adc_mode::stream) {
+		
+	}
 
 	return data_adc_raw;
 }
@@ -111,13 +112,13 @@ void ADC_Driver::oneshot_init_(void) {
 	init_config1.clk_src = ADC_RTC_CLK_SRC_DEFAULT;
 
 	// 1.1 - install driver and ADC instance
-	ESP_ERROR_CHECK(adc_oneshot_new_unit(&init_config1, &oneshot_handle_));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(adc_oneshot_new_unit(&init_config1, &oneshot_handle_));
 
 	// Config channel to read
 	// channel_config_oneshot();
 }
 void ADC_Driver::oneshot_deinit_(void) {
-	ESP_ERROR_CHECK(adc_oneshot_del_unit(oneshot_handle_));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(adc_oneshot_del_unit(oneshot_handle_));
 	if (do_calibration1) {
 		calibration_deinit_(adc1_cali_handle_);
 	}
@@ -185,7 +186,18 @@ void ADC_Driver::oneshot_channel_config_(int channel, int attenuation, int bitwi
 		.atten = attenuation_,
 		.bitwidth = width_,
 	};
-	ESP_ERROR_CHECK(adc_oneshot_config_channel(oneshot_handle_, static_cast<adc_channel_t>(channel), &config));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(adc_oneshot_config_channel(oneshot_handle_, static_cast<adc_channel_t>(channel), &config));
+}
+int ADC_Driver::oneshot_read_(int channel) {
+	int data_adc_raw;
+	if(adc_oneshot_read(oneshot_handle_, static_cast<adc_channel_t>(channel), &data_adc_raw) != ESP_OK) {
+		#ifdef DEBUG_ADC
+		ESP_LOGI(TAG_ADC, "read error");
+		#endif
+		return -1;
+	}
+
+	return data_adc_raw;
 }
 
 // Stream functions - ADC DMA Continuous mode
@@ -199,16 +211,26 @@ void ADC_Driver::stream_init_(void) {
 
 	// Driver initialize on ADC Continuous Mode - set the conversion frame size that contains conversion results
 	adc_continuous_handle_cfg_t adc_config;
+
+	// 
 	adc_config.max_store_buf_size = POINTS_PER_CYCLE*N_CYCLES*SOC_ADC_DIGI_DATA_BYTES_PER_CONV;
+	
+	// 
 	adc_config.conv_frame_size = POINTS_PER_CYCLE*N_CYCLES*SOC_ADC_DIGI_RESULT_BYTES;	//SOC_ADC_DIGI_DATA_BYTES_PER_CONV;
-	ESP_ERROR_CHECK(adc_continuous_new_handle(&adc_config, &stream_handle_));
+
+	// Allocate
+	if(adc_continuous_new_handle(&adc_config, &stream_handle_) != ESP_OK) {
+		#ifdef DEBUG_ADC
+		ESP_LOGI(TAG_ADC, "handle init error");
+		#endif
+	}
 
 	// stream_config();
 }
 void ADC_Driver::stream_callback_config_(void) {
 	// callback config
 	// stream_callback.on_conv_done = 
-	// ESP_ERROR_CHECK(adc_continuous_register_event_callbacks(stream_handle_))
+	// ESP_ERROR_CHECK_WITHOUT_ABORT(adc_continuous_register_event_callbacks(stream_handle_))
 }
 void ADC_Driver::stream_config_(int channel, int attenuation) {
 	int channels_list[1];
@@ -240,14 +262,14 @@ void ADC_Driver::stream_config_(int* channels_list, int* attenuations_list, int 
 	stream_dig_config.conv_mode = ADC_CONV_SINGLE_UNIT_1;		// ADC digital controller (DMA mode) working mode. Only ADC1 for conversion
 	stream_dig_config.format = ADC_DIGI_OUTPUT_FORMAT_TYPE1;	// output data format?
 
-	ESP_ERROR_CHECK(adc_continuous_config(stream_handle_, &stream_dig_config));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(adc_continuous_config(stream_handle_, &stream_dig_config));
 }
 void ADC_Driver::stream_start_(void) {
 	adc_continuous_start(stream_handle_);
 	stream_state_ = adc_stream_states::running;
 }
 void ADC_Driver::stream_stop_(void) {
-	ESP_ERROR_CHECK(adc_continuous_stop(stream_handle_));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(adc_continuous_stop(stream_handle_));
 	stream_state_ = adc_stream_states::stopped;
 }
 void ADC_Driver::stream_read_(int channel, uint16_t* buffer, int length) {
@@ -297,10 +319,10 @@ void ADC_Driver::stream_deinit_(void) {
 void ADC_Driver::calibrate(void) {
 
 	// if (do_calibration1) {
-	// 	ESP_ERROR_CHECK(adc_cali_raw_to_voltage(adc1_cali_handle_, adc_raw[0][0], &voltage[0][0]));
+	// 	ESP_ERROR_CHECK_WITHOUT_ABORT(adc_cali_raw_to_voltage(adc1_cali_handle_, adc_raw[0][0], &voltage[0][0]));
 	// 	ESP_LOGI(TAG_ADC, "ADC%d Channel[%d] Cali Voltage: %d mV", ADC_UNIT_1 + 1, ADC1_CHAN0, voltage[0][0]);
 
-	// 	ESP_ERROR_CHECK(adc_cali_raw_to_voltage(adc1_cali_handle_, adc_raw[0][1], &voltage[0][1]));
+	// 	ESP_ERROR_CHECK_WITHOUT_ABORT(adc_cali_raw_to_voltage(adc1_cali_handle_, adc_raw[0][1], &voltage[0][1]));
 	// 	ESP_LOGI(TAG_ADC, "ADC%d Channel[%d] Cali Voltage: %d mV", ADC_UNIT_1 + 1, ADC1_CHAN1, voltage[0][1]);
 	// }
 }
@@ -356,11 +378,11 @@ bool ADC_Driver::calibration_init_(adc_unit_t unit, adc_atten_t atten, adc_cali_
 void ADC_Driver::calibration_deinit_(adc_cali_handle_t handle) {
 #if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
     ESP_LOGI(TAG_ADC, "deregister %s calibration scheme", "Curve Fitting");
-    ESP_ERROR_CHECK(adc_cali_delete_scheme_curve_fitting(handle));
+    ESP_ERROR_CHECK_WITHOUT_ABORT(adc_cali_delete_scheme_curve_fitting(handle));
 
 #elif ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED
     ESP_LOGI(TAG_ADC, "deregister %s calibration scheme", "Line Fitting");
-    ESP_ERROR_CHECK(adc_cali_delete_scheme_line_fitting(handle));
+    ESP_ERROR_CHECK_WITHOUT_ABORT(adc_cali_delete_scheme_line_fitting(handle));
 #endif
 }
 

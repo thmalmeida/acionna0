@@ -1,13 +1,135 @@
-menu "Acionna Configuration"
-	config WELL_SUPPORT
-        bool "Enable well support"
-        default 1
-        help
-            configure WELL flags and pins
+menu "Acionna Setup"
+    menu "WiFi Connections"
+        config BT_NAME 
+            string "Bluetooth Name"
+            default "bt_00"
+            help
+                Bluetooth label name to connect
 
-    config BT_ENABLE
-        bool "Enable Bluetooth support"
-        default 0
-        help
-            must see into Bluetooth component configuration too
+        config WIFI_SSID
+            string "WiFi SSID"
+            default "0yd023"
+                help
+                    SSID (network name) to connect to.
+
+        config WIFI_PASSWORD
+            string "WiFi Password"
+            default "praticamente"
+            help
+                WiFi password (WPA or WPA2) for the example to use.
+                Can be left blank if the network has no security set.
+
+        config SET_STATIC_IP
+            bool "Setup static ip or let define by MAC"
+            default 1
+            help
+                Setup static ip or let define by MAC
+
+        #if SET_STATIC_IP
+        config STATIC_IP_ADDR
+            string "Static ip"
+            default "192.168.1.32"
+            help
+                static ip setup
+
+        config IP_END
+            int "WiFi ip end"
+            default "29"
+            help
+                when static ip choose define ip end on lan network
+        #endif
+
+        config IP_NETMASK
+            string "Netmask"
+            default "255.255.255.0"
+            help
+                ip setup Netmask
+
+        config IP_GATEWAY
+            string "Gateway"
+            default "192.168.1.5"
+            help
+                Gateway default
+
+        config IP_DNS
+            string "DNS primary"
+            default "8.8.8.8"
+            help
+                DNS ip server
+    
+    endmenu
+
+    menu "Websocket Server"
+
+        config WS_SERVER_PORT
+            int "Websocket local server port connection"
+            default "9000"
+            help
+                websocket server port
+
+        config WS_CLIENT_URI
+            string "websocket server URI"
+            default "ws://192.168.1.10"
+            help
+                websocket server URI point
+
+        config WS_CLIENT_PORT
+            int "Websocket remote server port connection"
+            default "8999"
+            help
+                websocket server port to connect
+
+        config H2E_IDENTIFIER
+            string "Password H2E identifier"
+            default ""
+            help
+                nothing to tell     
+    endmenu
+
+
+    menu "OTA"
+        config FIRMWARE_UPGRADE_URL
+            string "Firmware upgrade URL"
+            default "http://192.168.1.8:80/acionna/acionna0.bin"
+            help
+                Full link of firmware upgrade image
+
+        config OTA_RECV_TIMEOUT
+            int "OTA timeout [ms]"
+            default 5000
+            help
+                OTA timeout if not find the url link.
+                Maximum time for reception.
+
+        config SKIP_COMMON_NAME_CHECK
+            bool "Skip server certificate CN fieldcheck"
+            default n
+            help
+                This allows you to skip the validation of OTA server certificate CN field.
+
+        config SKIP_VERSION_CHECK
+            bool "Skip firmware version check"
+            default n
+            help
+                This allows you to skip the firmware version check.
+    endmenu
+
+
+    menu "NTP client"
+		config NTP_ENABLE
+			bool "Enable NTP client"
+        	default 1
+        	help
+            	NTP client enable/disable
+
+        if NTP_ENABLE
+            config NTP_SERVER 
+                string "NTP Server"
+                default "a.ntp.br"
+                help
+                    NTP server can be name or ip addr
+        endif
+
+    endmenu
+    
 endmenu

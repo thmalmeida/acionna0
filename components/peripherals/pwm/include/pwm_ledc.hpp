@@ -85,7 +85,7 @@ public:
 		led0_timer_cfg.deconfigure = false;
 
 		ESP_LOGI(TAG_PWM, "init 2.a");
-		ESP_ERROR_CHECK(ledc_timer_config(&led0_timer_cfg));
+		ESP_ERROR_CHECK_WITHOUT_ABORT(ledc_timer_config(&led0_timer_cfg));
 		ESP_LOGI(TAG_PWM, "init 2.b");
 
 		// delete led0_timer_cfg;
@@ -95,7 +95,7 @@ public:
 		led0_channel_cfg.gpio_num = gpio_number;
 		led0_channel_cfg.speed_mode = static_cast<ledc_mode_t>(timer_module_);
 		led0_channel_cfg.channel = static_cast<ledc_channel_t>(channel_);
-		led0_channel_cfg.intr_type = LEDC_INTR_DISABLE;
+		// led0_channel_cfg.intr_type = LEDC_INTR_DISABLE;
 		led0_channel_cfg.timer_sel = static_cast<ledc_timer_t>(timer_num_);
 		led0_channel_cfg.duty = duty_;
 		led0_channel_cfg.hpoint = 0;	// max of 0xfffff from 20 bit of counter register;
@@ -103,7 +103,7 @@ public:
 		led0_channel_cfg.flags.output_invert = invert;
 
 		ESP_LOGI(TAG_PWM, "init 2.c");
-		ESP_ERROR_CHECK(ledc_channel_config(&led0_channel_cfg));
+		ESP_ERROR_CHECK_WITHOUT_ABORT(ledc_channel_config(&led0_channel_cfg));
 
 		ESP_LOGI(TAG_PWM, "init");
 	}

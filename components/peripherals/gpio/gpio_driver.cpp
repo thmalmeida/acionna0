@@ -11,15 +11,15 @@ unsigned int GPIO_DRIVER::driver_instaled = 0;
 // 	pin_number_t_ = static_cast<gpio_num_t>(pin_number_);
 // 	mode(direction);
 // }
-GPIO_DRIVER::GPIO_DRIVER(int pin_number, int direction, bool remap) : pin_number_(pin_number), direction_(0) {
+GPIO_DRIVER::GPIO_DRIVER(int pin_number, int direction) : pin_number_(pin_number), direction_(0) {
 	// this->num = num;
 	pin_number_t_ = static_cast<gpio_num_t>(pin_number);
 	
 	mode(direction);
 
 	// JTAG shared ports must redirect to GPIO using iomux matrix
-	if(remap == true)
-		gpio_iomux_out(pin_number_t_, 2, false);
+	// if(remap == true)
+		// gpio_iomux_out(pin_number_t_, 2, false);
 }
 GPIO_DRIVER::~GPIO_DRIVER(){
 	unregister_interrupt();

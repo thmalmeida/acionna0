@@ -28,10 +28,10 @@ void SPI_Driver::init(void) {
 	spi_host_device_t spi_host_id_ = spi_host_device_t::SPI1_HOST;
 
 	// SPI Bus initialize
-	ESP_ERROR_CHECK(spi_bus_initialize(spi_host_id_, &bus_cfg, SPI_DMA_CH_AUTO));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(spi_bus_initialize(spi_host_id_, &bus_cfg, SPI_DMA_CH_AUTO));
 
 	// Register a device connected to the bus
-	ESP_ERROR_CHECK(spi_bus_add_device(spi_host_id_, &dev_cfg, &spi_handle_));
+	ESP_ERROR_CHECK_WITHOUT_ABORT(spi_bus_add_device(spi_host_id_, &dev_cfg, &spi_handle_));
 
 }
 uint8_t SPI_Driver::transfer(uint8_t data) {
@@ -48,8 +48,8 @@ uint8_t SPI_Driver::transfer(uint8_t data) {
 	// }
 
 	// When using SPI_TRANS_CS_KEEP_ACTIVE, bus must be locked/acquired
-	ESP_ERROR_CHECK(spi_device_acquire_bus(spi_handle_, portMAX_DELAY));	// acquire bus
-	ESP_ERROR_CHECK(spi_device_polling_transmit(spi_handle_, &t)); 			// Transmit!
+	ESP_ERROR_CHECK_WITHOUT_ABORT(spi_device_acquire_bus(spi_handle_, portMAX_DELAY));	// acquire bus
+	ESP_ERROR_CHECK_WITHOUT_ABORT(spi_device_polling_transmit(spi_handle_, &t)); 			// Transmit!
 	spi_device_release_bus(spi_handle_);									// Release bus
 
 	// return *t.rx_buffer;
@@ -63,8 +63,8 @@ uint8_t SPI_Driver::transfer(uint8_t *data, size_t length) {
 	t.user = (void*)0;
 	t.flags = SPI_TRANS_CS_KEEP_ACTIVE;
 
-	ESP_ERROR_CHECK(spi_device_acquire_bus(spi_handle_, portMAX_DELAY));	// acquire bus
-	ESP_ERROR_CHECK(spi_device_polling_transmit(spi_handle_, &t)); 			// Transmit!
+	ESP_ERROR_CHECK_WITHOUT_ABORT(spi_device_acquire_bus(spi_handle_, portMAX_DELAY));	// acquire bus
+	ESP_ERROR_CHECK_WITHOUT_ABORT(spi_device_polling_transmit(spi_handle_, &t)); 			// Transmit!
 	spi_device_release_bus(spi_handle_);									// Release bus
 
 	return 0;

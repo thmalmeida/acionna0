@@ -78,21 +78,18 @@ public:
 	void init(void);
 
 	// run every second;
-	// void operation_pump_control(void);
-	void operation_pump_start_match(void);
-	void operation_pump_start_match_optimized(void);
+	void operation_pump_auto(void);
+	void operation_pump_optimized(void);
 	void operation_pump_stop_check(void);
 	void operation_pump_lock_down(void);
-	void operation_pump_optimized(void);
 	void operation_pump_valves(void);
-	
 
 	uint32_t get_uptime();
 
 	void update_clock();
 	void update_objects();
 	void update_stored_data();
-	void update_uptime();
+	// void update_uptime();
 	void update_all();
 	void update_sensors();
 
@@ -126,8 +123,8 @@ private:
 	Pump pump1_;
 	Valves valves1_;
 
-	AHTX0 s0_;
-	BMP280 s1_;
+	// AHTX0 s0_;
+	// BMP280 s1_;
 
 	// SENSORS_CTRL sc0_;
 
