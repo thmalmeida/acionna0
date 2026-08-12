@@ -5,6 +5,8 @@
 *      Author: thmalmeida
 */
 #include "wifi_setup.hpp"
+#include "esp_event_base.h"
+#include "esp_netif.h"
 #include "ntp.hpp"
 
 ip_get_types ip_get_mode = ip_get_types::dhcp;
@@ -26,6 +28,7 @@ pwm_ledc led_wifi(2, 1, 0, 1, 0, 0, 0);
 void wifi_sta_init(uint8_t ip_end) {
 	// s_wifi_event_group = xEventGroupCreate();
 
+	// Initialize Network Interface and Event Loops
 	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_netif_init());
 	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_loop_create_default());
 
@@ -55,16 +58,19 @@ void wifi_sta_init(uint8_t ip_end) {
 			net_info.netmask.addr = ipaddr_addr(CONFIG_IP_NETMASK);
 			net_info.gw.addr = ipaddr_addr(CONFIG_IP_GATEWAY);
 
+			// Another way to setup
 			// IP4_ADDR(&net_info.ip, 192, 168, 1, ip_end);
 			// IP4_ADDR(&net_info.gw, 192, 168, 1, 5);
 			// IP4_ADDR(&net_info.netmask, 255, 255, 255, 0);
 
+			// Setup network interface structure
 			if(esp_netif_set_ip_info(my_sta, &net_info) != ESP_OK) {
 				ESP_LOGE(TAG_WIFI, "Failed on set static ip");
 				return;
 			}
 			ESP_LOGI(TAG_WIFI, "static ip mode");
 
+			
 			esp_netif_dns_info_t dns_server;
 			memset(&dns_server,0,sizeof(dns_server));
 			dns_server.ip.type = IPADDR_TYPE_V4;
@@ -80,15 +86,24 @@ void wifi_sta_init(uint8_t ip_end) {
 			break;
 	}
 
+
+	// dhcp6_enable_stateless(netif);
+
+	// WiFi module initialize
 	wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
 	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_init(&cfg));
 
 	esp_event_handler_instance_t instance_any_id;
 	esp_event_handler_instance_t instance_got_ip;
+	esp_event_handler_instance_t instance_got_ipv6;
 
+	// Registe Event Handlers
 	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_connection_event_handler, NULL, &instance_any_id));
 	// ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_handler_instance_register(IP_EVENT, ESP_EVENT_ANY_ID, &wifi_connection_event_handler, NULL, &instance_got_ip));
 	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_connection_event_handler, NULL, &instance_got_ip));
+
+	// Register event handlers for IPv6
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_GOT_IP6, &wifi_connection_event_handler, NULL, &instance_got_ipv6));
 
 	wifi_config_t wifi_config = {};
 	// memset(&wifi_config, 0, sizeof(wifi_config));	// Clear all (RESET)
@@ -132,7 +147,7 @@ void wifi_sta_init(uint8_t ip_end) {
 
 	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_set_mode(WIFI_MODE_STA));
 	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_set_config(WIFI_IF_STA, &wifi_config) );
-	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_start() );
+	ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_start());
 	// ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_set_ps(WIFI_PS_NONE));
 
 	// disable any power save mode;
@@ -187,8 +202,7 @@ static esp_err_t wifi_set_dns_server(esp_netif_t *netif, uint32_t addr, esp_neti
 	}
 	return ESP_OK;
 }
-void wifi_sta_stop(void)
-{
+void wifi_sta_stop(void) {
 	if(ws_server)
 	{
 		ESP_LOGI(TAG_WIFI, "Stopping httpd ws server");
@@ -209,8 +223,7 @@ void wifi_sta_stop(void)
 		return;
 	}
 }
-void wifi_get_info(void)
-{
+void wifi_get_info(void) {
 	wifi_ap_record_t ap;
 	esp_wifi_sta_get_ap_info(&ap);
 	printf("%d\n", ap.rssi);
@@ -357,6 +370,24 @@ void wifi_connection_event_handler(void* handler_arg, esp_event_base_t event_bas
 			ESP_LOGI(TAG_WIFI, "ESP32 station connected to AP");
 			led_wifi.set_duty(3);
 			// httpd web socket start
+
+
+			// IPv6
+			esp_netif_t *netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+			if (netif) {
+
+				// Create functionality to get IPv6 address
+				ESP_LOGI(TAG_WIFI, "Connected to AP. Initializing IPv6 Local Link...");
+				esp_netif_create_ip6_linklocal(netif);
+			}
+
+			// 2. Optional: Only call if your router requires DHCPv6 for DNS provisioning
+				// #if CONFIG_LWIP_IPV6_DHCP6
+				// struct netif *lwip_netif = esp_netif_get_netif_impl(netif);
+				// if (lwip_netif) {
+				// 	dhcp6_enable_stateless(lwip_netif);
+				// }
+				// #endif
 		}
 		else if(event_id == WIFI_EVENT_STA_DISCONNECTED)
 		{
@@ -414,6 +445,10 @@ void wifi_connection_event_handler(void* handler_arg, esp_event_base_t event_bas
 			ip_state = ip_states::ip_not_defined;
 
 			httpd_server_stop();
+		}
+		else if(event_id == IP_EVENT_GOT_IP6) {
+			ip_event_got_ip6_t *event = (ip_event_got_ip6_t *)event_data;
+			ESP_LOGI(TAG_IP, "Got IPv6 address: " IPV6STR, IPV62STR(event->ip6_info.ip));
 		}
 	}
 }

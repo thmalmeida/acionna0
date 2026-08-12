@@ -22,6 +22,9 @@
 #include "lwip/sys.h"
 // #include "lwip/netdb.h"
 
+#include "lwip/dhcp6.h"
+// #include "esp_netif_net_stackif.h"
+
 // Added on 20230718
 // #include "esp_netif.h"
 
