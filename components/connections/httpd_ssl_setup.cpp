@@ -1,4 +1,5 @@
 #include "httpd_ssl_setup.hpp"
+#include <cstddef>
 
 static const char *TAG_WS = "HTTPD";
 
@@ -47,7 +48,8 @@ httpd_config_t ws_server_config = {
 	0,										// keep_alive_count
 	NULL,									// open_fn
 	NULL,									// close_fn
-	NULL									// uri_match_fn
+	NULL,									// Custom session closing callback.
+	NULL									// URI matcher function.
 };
 
 // SSL

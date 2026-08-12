@@ -2111,7 +2111,7 @@ void Acionna::peripheral_i2c_sensors_list(char* buffer_str) {
 }
 void Acionna::run(void) {
 
-	msg_fetch_();					// fetch for a new command;
+	msg_fetch_();					// fetch for a new command from websocket server;
 
 	msg_exec_();					// parse and execute the commmand. Put cmd into handle_message;
 

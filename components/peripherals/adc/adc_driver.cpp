@@ -260,7 +260,7 @@ void ADC_Driver::stream_config_(int* channels_list, int* attenuations_list, int 
 	stream_dig_config.adc_pattern = &pattern_table[0];			// list of configs for each ADC channel
 	stream_dig_config.sample_freq_hz = 25600;					// Sampling frequency [Samples/s] 20 kS/s to 2 MS/s.
 	stream_dig_config.conv_mode = ADC_CONV_SINGLE_UNIT_1;		// ADC digital controller (DMA mode) working mode. Only ADC1 for conversion
-	stream_dig_config.format = ADC_DIGI_OUTPUT_FORMAT_TYPE1;	// output data format?
+	// stream_dig_config.format = ADC_DIGI_OUTPUT_FORMAT_TYPE1;	// output data format? (deprecated on esp-idf v6.2)
 
 	ESP_ERROR_CHECK_WITHOUT_ABORT(adc_continuous_config(stream_handle_, &stream_dig_config));
 }

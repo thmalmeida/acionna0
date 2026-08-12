@@ -3,7 +3,7 @@
 
 extern "C" void app_main(void)
 {
-	// Initialize NVS.
+	// Initialize NVS. The ESP-IDF networking layers use NVS internally to store PHY calibration data, Wi-Fi configuration, and credentials.
 	esp_err_t err = nvs_flash_init();
 	if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
 		// 1.OTA app partition table has a smaller NVS partition size than the non-OTA

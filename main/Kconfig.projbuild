@@ -21,7 +21,7 @@ menu "Acionna Setup"
 
         config SET_STATIC_IP
             bool "Setup static ip or let define by MAC"
-            default 1
+            default y
             help
                 Setup static ip or let define by MAC
 
@@ -118,7 +118,7 @@ menu "Acionna Setup"
     menu "NTP client"
 		config NTP_ENABLE
 			bool "Enable NTP client"
-        	default 1
+        	default y
         	help
             	NTP client enable/disable
 
