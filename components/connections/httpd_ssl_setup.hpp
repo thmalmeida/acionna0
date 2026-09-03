@@ -36,7 +36,9 @@ extern uint8_t ws_server_data_flag;			// flag to advise new buffer
 extern conn_states ws_server_client_state;	// ws server client connection state
 extern httpd_handle_t ws_server;			// Server instance global declaration
 
+esp_err_t ws_post_handshake_cb(httpd_req_t *req);
 esp_err_t ws_server_event_handler(httpd_req_t* req);
+
 void httpd_server_start(void); // suppose to be httpd_handle_t instead of void
 void httpd_server_stop(void);
 void ws_server_send(std::string data);

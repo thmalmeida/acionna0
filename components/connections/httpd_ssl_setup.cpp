@@ -1,11 +1,12 @@
 #include "httpd_ssl_setup.hpp"
+#include "http_parser.h"
 #include <cstddef>
 
 static const char *TAG_WS = "HTTPD";
 
 // websocket ws_server handle parameters
 async_resp_arg ws_server_sock0;									// pointer to connection socket
-uint8_t ws_server_data[BUFFER_LEN];							// buffer received
+uint8_t ws_server_data[BUFFER_LEN];								// buffer received
 uint8_t ws_server_data_len;										// buffer length received
 uint8_t ws_server_data_flag = 0;								// flag to advise new buffer
 conn_states ws_server_client_state = conn_states::disconnected;	// status connection
@@ -17,7 +18,8 @@ const httpd_uri_t ws = {
 	NULL,					// user_ctx
 	true,					// is_websocket
 	true,					// handle_ws_control_frames
-	NULL					// supported_subprotocol
+	NULL,					// supported_subprotocol
+    ws_post_handshake_cb
 };
 httpd_handle_t ws_server = NULL;   // Server instance global declaration
 httpd_config_t ws_server_config = {
@@ -55,24 +57,63 @@ httpd_config_t ws_server_config = {
 // SSL
 httpd_ssl_config_t wss_server_config;
 
-esp_err_t ws_server_event_handler(httpd_req_t *req) {
-	if (req->method == HTTP_GET) {
-		ESP_LOGI(TAG_WS, "Handshake done, the new connection was opened");
-		ESP_LOGI(TAG_WS, "req->method %u", req->method);
 
-		ws_server_sock0.fd = httpd_req_to_sockfd(req);				// connection socket pointer
-		ws_server_sock0.hd = req->handle;
+static void http_server_event_handler(void *arg, esp_event_base_t base, int32_t id, void *event_data) {
+	// Note: this fires for ANY new connection (before it's known to be a WS upgrade), not just WebSocket ones.
+	if (id == HTTP_SERVER_EVENT_ON_CONNECTED) {
+		int sockfd = *(int *)event_data;
+		ESP_LOGI(TAG_WS, "New TCP/HTTP connection, fd=%d", sockfd);
 
 		ws_server_client_state = conn_states::connected;
-
-		return ESP_OK;
 	}
+}
+esp_err_t ws_post_handshake_cb(httpd_req_t *req) {
 
-	ESP_LOGI(TAG_WS, "req->method %u", req->method);
-	httpd_ws_frame_t ws_pkt;								// create websocket packet
+    // Get the URI with query string
+    const char *uri = req->uri;
+    ESP_LOGI(TAG_WS, "WebSocket connection established for URI: %s", uri ? uri : "NULL");
+	ESP_LOGI(TAG_WS, "=== ws_post_handshake_cb called === req->method %u", req->method);
+	
+	ws_server_sock0.fd = httpd_req_to_sockfd(req);				// connection socket pointer
+	ws_server_sock0.hd = req->handle;
+
+	ws_server_client_state = conn_states::connected;				// set connected status
+
+    // Send a welcome message to the client
+    httpd_ws_frame_t ws_pkt;
+    memset(&ws_pkt, 0, sizeof(httpd_ws_frame_t));
+    ws_pkt.type = HTTPD_WS_TYPE_TEXT;
+    ws_pkt.payload = (uint8_t *)"Welcome to Acionna System Controller";
+    ws_pkt.len = strlen((char *)ws_pkt.payload);
+    esp_err_t ret = httpd_ws_send_frame(req, &ws_pkt);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG_WS, "httpd_ws_send_frame failed with %d", ret);
+        return ret;
+    }
+    return ESP_OK;
+
+}
+esp_err_t ws_server_event_handler(httpd_req_t *req) {
+
+	// ESP_LOGI(TAG_WS, "req->method %u", req->method);
+	// if (req->method == HTTP_GET) {
+	// 	ESP_LOGI(TAG_WS, "Handshake done, the new connection was opened");
+	// 	ESP_LOGI(TAG_WS, "req->method %u", req->method);
+
+	// 	ws_server_sock0.fd = httpd_req_to_sockfd(req);				// connection socket pointer
+	// 	ws_server_sock0.hd = req->handle;
+
+	// 	ws_server_client_state = conn_states::connected;
+
+	// 	return ESP_OK;
+	// } else if(req->method == HTTP_DELETE) {
+	// 	ESP_LOGI(TAG_WS, "returned HTTP_DELETE");
+	// }
+
+	httpd_ws_frame_t ws_pkt;										// create websocket packet
 	uint8_t *buf = NULL;
 	memset(&ws_pkt, 0, sizeof(httpd_ws_frame_t));			// clear the buffer
-	// ws_pkt.type = HTTPD_WS_TYPE_TEXT;
+	ws_pkt.type = HTTPD_WS_TYPE_TEXT;
 	/* Set max_len = 0 to get the frame len */
 	esp_err_t ret = httpd_ws_recv_frame(req, &ws_pkt, 0);	// receive ws frame copy fill the packet
 	if (ret != ESP_OK) {
@@ -109,13 +150,14 @@ esp_err_t ws_server_event_handler(httpd_req_t *req) {
 	else {
 		if((req->method == 0) && (ws_pkt.type == HTTPD_WS_TYPE_CLOSE))
 		{
+			ESP_LOGI(TAG_WS, "WS disconnect state");
 			ws_server_client_state = conn_states::disconnected;
 		}
 	}
 
 	if(httpd_ws_get_fd_info(ws_server_sock0.hd, ws_server_sock0.fd) != HTTPD_WS_CLIENT_WEBSOCKET) {
 		ESP_LOGI(TAG_WS, "Disconnected by get_fd_info()\n");
-		ws_server_client_state = conn_states::disconnected;
+		// ws_server_client_state = conn_states::disconnected;
 	}
 
 //	// Just for trigger for a specific message.
@@ -171,6 +213,7 @@ esp_err_t ws_server_event_handler(httpd_req_t *req) {
 	// free(buf);
 	return ret;
 }
+
 void httpd_server_start(void) {
 	// Needs implementation for wss connection
 	// Prepare keep-alive engine
@@ -181,22 +224,18 @@ void httpd_server_start(void) {
 	// httpd_server_start(arg);
 	// httpd_handle_t* ws_server = (httpd_handle_t*) arg;
 	// httpd_handle_t ws_server = NULL; // moved to global
-	ESP_LOGI(TAG_WS, "ws_server starting...");
-	if (ws_server == NULL)
-	{
+	if (ws_server == NULL) {
 		// *ws_server = start_webserver();
-		// Start the httpd ws_server
-
-		ESP_LOGI(TAG_WS, "using port: %u", ws_server_config.server_port);
-		if (httpd_start(&ws_server, &ws_server_config) == ESP_OK) // httpd_start(&ws_server, &config)
-		{
+		ESP_LOGI(TAG_WS, "Starting ws_server on port: %u", ws_server_config.server_port);
+		if (httpd_start(&ws_server, &ws_server_config) == ESP_OK) {
 			// Registering the ws handler
-			ESP_LOGI(TAG_WS, "registering URI handlers");
+			ESP_LOGI(TAG_WS, "Registering URI handlers");
 			httpd_register_uri_handler(ws_server, &ws);
-			// return ws_server;
+
+			// Register HTTPD event handler
+			esp_event_handler_register(ESP_HTTP_SERVER_EVENT, HTTP_SERVER_EVENT_ON_CONNECTED, &http_server_event_handler, NULL);
 		}
-		else
-		{
+		else {
 			ESP_LOGI(TAG_WS, "error starting ws_server!");
 			ws_server = NULL;
 		}
@@ -213,15 +252,14 @@ void ws_server_send(std::string data) {
 	// build a websocket frame
 	httpd_ws_frame_t ws_pkt;
 	memset(&ws_pkt, 0, sizeof(httpd_ws_frame_t));
-	// ws_pkt.payload = (uint8_t*)data;
-	ws_pkt.payload = reinterpret_cast<uint8_t*>(&data[0]);
+	ws_pkt.payload = (uint8_t*)data.c_str();
+	// ws_pkt.payload = reinterpret_cast<uint8_t*>(&data[0]);
 	// ws_pkt.len = strlen(data);
 	ws_pkt.len = data.length();
 	ws_pkt.type = HTTPD_WS_TYPE_TEXT;
 
 	httpd_ws_send_frame_async(ws_server_sock0.hd, ws_server_sock0.fd, &ws_pkt);
 }
-
 void httpd_ssl_server_start(void) {
 	// Simple debug msg
 	ESP_LOGI(TAG_WS, "Starting httpd ssl server");
