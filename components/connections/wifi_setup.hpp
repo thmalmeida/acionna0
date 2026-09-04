@@ -12,8 +12,10 @@
 #include "esp_err.h"
 #include "esp_log.h"
 
+// #include "esp_event_base.h"
+
 #include "esp_wifi.h"
-// #include "esp_netif.h"
+#include "esp_netif.h"
 
 #include "esp_mac.h"
 
@@ -21,15 +23,17 @@
 // #include "lwip/sockets.h"
 #include "lwip/sys.h"
 // #include "lwip/netdb.h"
+#include "lwip/dns.h"
+
 
 #include "lwip/dhcp6.h"
 // #include "esp_netif_net_stackif.h"
 
-// Added on 20230718
-// #include "esp_netif.h"
+#include "ntp.hpp"
+
 
 #include "httpd_ssl_setup.hpp"
-#include "ws_client_setup.hpp"
+// #include "ws_client_setup.hpp"
 
 #include "basic_defines_conn.hpp"
 
@@ -66,10 +70,12 @@ extern ip_get_types ip_get_mode;
 extern ip_states ip_state;
 extern conn_states wifi_state;
 
-void wifi_sta_init(uint8_t ip_end);
+void wifi_sta_init(const char* IPv4_addr);
 void wifi_sta_stop(void);
 void wifi_get_info(void);
 void wifi_get_mac(uint8_t* wifi_mac);
+void wifi_get_ipv6_dns_server(void);
+esp_err_t wifi_set_dns_server(esp_netif_t *netif, uint32_t addr, esp_netif_dns_type_t type);
 void print_auth_mode(int authmode);
 void print_cipher_type(int pairwise_cipher, int group_cipher);
 void wifi_scan(char* str);

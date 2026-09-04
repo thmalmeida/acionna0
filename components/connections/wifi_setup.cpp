@@ -5,9 +5,6 @@
 *      Author: thmalmeida
 */
 #include "wifi_setup.hpp"
-#include "esp_event_base.h"
-#include "esp_netif.h"
-#include "ntp.hpp"
 
 ip_get_types ip_get_mode = ip_get_types::dhcp;
 ip_states ip_state = ip_states::ip_not_defined;
@@ -25,7 +22,7 @@ uint8_t wifi_ip_end = 29;
 // gpio 2, freq 1 Hz, duty 99%, inv 1, channel 0, timer 0, group 0 (low);
 pwm_ledc led_wifi(2, 1, 0, 1, 0, 0, 0);
 
-void wifi_sta_init(uint8_t ip_end) {
+void wifi_sta_init(const char* IPv4_addr) {
 	// s_wifi_event_group = xEventGroupCreate();
 
 	// Initialize Network Interface and Event Loops
@@ -53,8 +50,8 @@ void wifi_sta_init(uint8_t ip_end) {
 			esp_netif_ip_info_t net_info;
 			memset(&net_info, 0, sizeof(esp_netif_ip_info_t));
 
-			// esp_netif_set_ip4_addr()
-			net_info.ip.addr = ipaddr_addr(CONFIG_STATIC_IP_ADDR);
+		
+			net_info.ip.addr = ipaddr_addr(IPv4_addr);		
 			net_info.netmask.addr = ipaddr_addr(CONFIG_IP_NETMASK);
 			net_info.gw.addr = ipaddr_addr(CONFIG_IP_GATEWAY);
 
@@ -193,7 +190,7 @@ void wifi_sta_init(uint8_t ip_end) {
 // ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_handler_instance_unregister(WIFI_EVENT, ESP_EVENT_ANY_ID, instance_any_id));
 // vEventGroupDelete(s_wifi_event_group);
 }
-static esp_err_t wifi_set_dns_server(esp_netif_t *netif, uint32_t addr, esp_netif_dns_type_t type) {
+esp_err_t wifi_set_dns_server(esp_netif_t *netif, uint32_t addr, esp_netif_dns_type_t type) {
 	if (addr && (addr != IPADDR_NONE)) {
 		esp_netif_dns_info_t dns;
 		dns.ip.u_addr.ip4.addr = addr;
@@ -222,6 +219,36 @@ void wifi_sta_stop(void) {
 		ESP_LOGI(TAG_WIFI, "WiFi stop error");
 		return;
 	}
+}
+void wifi_get_ipv6_dns_server(void) {
+
+	// 1. Get the handle of your network interface (e.g., Wi-Fi Station)
+	esp_netif_t *netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+	if (netif == NULL) {
+		ESP_LOGE(TAG_WIFI, "Failed to get interface handle");
+		return;
+	}
+
+	// 2. Prepare the dns info structure
+	esp_netif_dns_info_t dns_info;
+
+	// 3. Fetch the Main/Primary DNS server configuration
+	esp_err_t ret = esp_netif_get_dns_info(netif, ESP_NETIF_DNS_MAIN, &dns_info);
+
+	if (ret == ESP_OK) {
+		// 4. Check if the returned DNS type is IPv6
+		if (dns_info.ip.type == IPADDR_TYPE_V6) {
+			// Print the IPv6 address mapping directly using the appropriate log format
+			ESP_LOGI(TAG_WIFI, "IPv6 DNS Server: " IPV6STR, IPV62STR(dns_info.ip.u_addr.ip6));
+		} else if (dns_info.ip.type == IPADDR_TYPE_V4) {
+			ESP_LOGI(TAG_WIFI, "IPv4 DNS Server: " IPSTR, IP2STR(&dns_info.ip.u_addr.ip4));
+		} else {
+			ESP_LOGW(TAG_WIFI, "DNS address type is invalid or unassigned.");
+		}
+	} else {
+		ESP_LOGE(TAG_WIFI, "Failed to get DNS info, error: %s", esp_err_to_name(ret));
+	}
+
 }
 void wifi_get_info(void) {
 	wifi_ap_record_t ap;

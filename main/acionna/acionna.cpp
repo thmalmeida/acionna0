@@ -1,4 +1,5 @@
 #include "acionna.hpp"
+#include "wifi_setup.hpp"
 
 static const char *TAG_ACIONNA = "Acionna0";
 
@@ -202,6 +203,10 @@ std::string Acionna::handle_message(uint8_t* command_str) {
 			$96:t:xxxx			- set ticks per clock;
 		$99;					- Soft reset system;
 	*/
+
+	#ifdef ACIONNA_DEBUG
+	ESP_LOGI(TAG_ACIONNA, "handle_message");
+	#endif
 
 	int opcode0 = -1;
 	int opcode1 = -1;
@@ -1630,9 +1635,11 @@ std::string Acionna::handle_message(uint8_t* command_str) {
 			break;
 		}
 	}
-	// ESP_LOGI(TAG_ACIONNA, "Buffer: %s", buffer);
-	std::string str(buffer);
-	return str;
+	#ifdef ACIONNA_DEBUG
+	ESP_LOGI(TAG_ACIONNA, "Buffer: %s", buffer);
+	#endif
+	std::string str0(buffer);
+	return str0;
 }
 void Acionna::init() {
 	ESP_LOGI(TAG_ACIONNA, "Acionna0 init...");
@@ -1646,9 +1653,14 @@ void Acionna::init() {
 	#ifdef CONFIG_IP_END_FORCE
 	wifi_ip_end = CONFIG_IP_END;
 	wifi_sta_init(wifi_ip_end);
-	#else
+	#endif
+	
 	// static ip select - using the inner mac address.
 	ip_get_mode = ip_get_types::static_ip;
+
+	
+	char ipstr[INET6_ADDRSTRLEN];
+	#ifndef CONFIG_SET_STATIC_IP
 	char mac_device[18] = {};						// must initialize with zeros because the use of strcat();
 
 	char buffer_temp[5] = {};
@@ -1656,14 +1668,12 @@ void Acionna::init() {
 	wifi_get_mac(&wifi_mac_[0]);
 
 	// 3 mac address listed - 18 length + 1 '\0' = 19 
-	char mac_table[4][18] = {
-							// {"84:cc:a8:69:f6:f0"},	// .31 - test device;
-							// {"84:cc:a8:68:18:2c"},	// .31 - reservoir valve
-							{"84:cc:a8:69:97:7c"},	// .32 - poço cacimba;
+	char mac_table[5][18] = {
+							{"08:d1:f9:e0:5a:40"},	// .31 - poço cacimba;				
+							{"08:d1:f9:c7:f1:74"},	// .32 - artesiano
 							{"84:cc:a8:69:9c:4c"},	// .33 - irrigação.
-							{"08:d1:f9:e1:8b:c4"},	// .34 - artesiano
-							// {"84:cc:a8:68:18:2c"},	// .34 - artesiano
-							{"08:d1:f9:e0:5a:40"}};	// .35 - reservoir valve
+							{"08:d1:f9:e1:8b:c4"},	// .34 - reservoir valve
+							{"84:cc:a8:69:97:7c"}}; // .35 not defined 
 
 	// Converting uint8_t vector mac address to string
 	for(int i=0; i<6; i++) {
@@ -1673,21 +1683,29 @@ void Acionna::init() {
 			strcat(mac_device, ":");
 		}
 	}
+
 	// Compare the mac and set ip address end byte;
 	if(strcmp(mac_device, &mac_table[0][0]) == 0) {
-		wifi_ip_end = 32;
+		wifi_ip_end = 31;
 	} else if(strcmp(mac_device, &mac_table[1][0]) == 0) {
-		wifi_ip_end = 33;
+		wifi_ip_end = 32;
 	} else if(strcmp(mac_device, &mac_table[2][0]) == 0) {
-		wifi_ip_end = 34;
+		wifi_ip_end = 33;
 	} else if(strcmp(mac_device, &mac_table[3][0]) == 0) {
+		wifi_ip_end = 34;
+	} else if(strcmp(mac_device, &mac_table[4][0]) == 0) {
 		wifi_ip_end = 35;
 	} else {
 		wifi_ip_end = 30;
 	}
-	
-	wifi_sta_init(wifi_ip_end);
+
+	snprintf(ipstr, sizeof(ipstr), "192.168.1.%d", wifi_ip_end);
+
+	#else
+	snprintf(ipstr, sizeof(ipstr), "%s", CONFIG_STATIC_IP_ADDR);
 	#endif
+
+	wifi_sta_init(ipstr);
 
 	// Bluetooth init
 	#ifdef CONFIG_BT_ENABLE
@@ -1747,6 +1765,9 @@ void Acionna::msg_fetch_(void) {
 	
 	// this variable is changed on ws_server_event_handler() event function into httpd_setup.cpp
 	if(ws_server_data_flag) {
+		#ifdef ACIONNA_DEBUG
+		ESP_LOGI(TAG_ACIONNA, "msg_fetch parser");
+		#endif
 		ws_server_data_flag = 0;
 		ws_server_ans_flag_ = states_flag::enable;
 
@@ -1770,7 +1791,7 @@ void Acionna::msg_exec_(void) {
 	#else
 		if((ws_server_ans_flag_ == states_flag::enable) || (ws_client_ans_flag_ == states_flag::enable))
 	#endif
-		msg_back_str_ = handle_message(command_str_);
+			msg_back_str_ = handle_message(command_str_);
 }
 void Acionna::msg_back_(void) {
 
@@ -1786,21 +1807,23 @@ void Acionna::msg_back_(void) {
 	#endif
 
 	// websocket server
-	if(ws_server_ans_flag_ == states_flag::enable)
-	{
+	if(ws_server_ans_flag_ == states_flag::enable) {
 		ws_server_ans_flag_ = states_flag::disable;
 		// Send websocket msg back
+		#ifdef ACIONNA_DEBUG
+		// ESP_LOGI(TAG_ACIONNA, "msg_back: %s", msg_back_str_.c_str());
+		#endif
 		ws_server_send(msg_back_str_);
 	}
 
 	// websocket client answer to server
-	if(ws_client_ans_flag_ == states_flag::enable)
-	{
-		ws_client_ans_flag_ = states_flag::disable;
+	// if(ws_client_ans_flag_ == states_flag::enable)
+	// {
+	// 	ws_client_ans_flag_ = states_flag::disable;
 
-		// send ws client back
-		ws_client_send(msg_back_str_);
-	}
+	// 	// send ws client back
+	// 	ws_client_send(msg_back_str_);
+	// }
 }
 void Acionna::msg_json_back_(void) {
 	if(ws_server_client_state == conn_states::connected) {

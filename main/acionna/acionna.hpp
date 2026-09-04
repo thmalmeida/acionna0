@@ -50,6 +50,8 @@
 #include "well.hpp"
 #endif
 
+// #define ACIONNA_DEBUG 1	// For debug purpose only
+
 volatile extern uint8_t flag_1sec;
 volatile extern uint8_t flag_100ms;
 

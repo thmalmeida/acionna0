@@ -25,19 +25,12 @@ menu "Acionna Setup"
             help
                 Setup static ip or let define by MAC
 
-        #if SET_STATIC_IP
         config STATIC_IP_ADDR
             string "Static ip"
+            depends on SET_STATIC_IP
             default "192.168.1.32"
             help
                 static ip setup
-
-        config IP_END
-            int "WiFi ip end"
-            default "29"
-            help
-                when static ip choose define ip end on lan network
-        #endif
 
         config IP_NETMASK
             string "Netmask"
